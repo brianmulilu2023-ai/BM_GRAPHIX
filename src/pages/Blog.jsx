@@ -149,31 +149,86 @@ function BlogLanding({ navigate, isDark, publishedPosts, blogCategories }) {
       {featuredPost && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}
           onClick={() => { navigate(`/blog/${featuredPost.slug}`); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-          className={`relative rounded-3xl overflow-hidden mb-16 cursor-pointer group ${
-            isDark ? 'border border-white/10' : 'border border-[#8C5800]/15 shadow-lg'
+          className={`relative rounded-3xl overflow-hidden mb-16 cursor-pointer group border transition-all duration-300 ${
+            isDark
+              ? 'bg-[#141414]/90 border-white/10 hover:border-[#E2AA00]/40 shadow-[0_15px_40px_rgba(0,0,0,0.5)]'
+              : 'bg-white border-[#8C5800]/20 hover:border-[#8C5800]/50 shadow-xl'
           }`}
         >
-          <div className="relative h-64 sm:h-80 lg:h-96">
-            {featuredPost.coverImage && (
-              <img src={featuredPost.coverImage} alt={featuredPost.title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            )}
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 50%, transparent 100%)' }} />
-            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 lg:p-10">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3"
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
+            {/* Image side - fitted with ambient backdrop blur */}
+            <div className="lg:col-span-7 relative min-h-[280px] sm:min-h-[360px] lg:min-h-[440px] bg-black/60 overflow-hidden flex items-center justify-center">
+              {featuredPost.coverImage && (
+                <>
+                  <img
+                    src={featuredPost.coverImage}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover filter blur-2xl opacity-40 scale-110 select-none pointer-events-none"
+                  />
+                  <img
+                    src={featuredPost.coverImage}
+                    alt={featuredPost.title}
+                    className="relative z-10 w-full h-full max-h-[440px] object-contain p-2 sm:p-4 transition-transform duration-700 group-hover:scale-[1.02]"
+                  />
+                </>
+              )}
+              <span
+                className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg"
                 style={{ backgroundColor: 'var(--bm-shape-btn, #E2AA00)', color: 'var(--bm-btn-text, #250C00)' }}
               >
                 <Sparkles className="w-3 h-3" /> Featured Article
               </span>
-              <h2 className="font-display font-extrabold text-xl sm:text-2xl lg:text-3xl leading-tight text-white mb-2">
-                {featuredPost.title}
-              </h2>
-              <p className="text-xs sm:text-sm text-white/70 max-w-2xl line-clamp-2 mb-3">{featuredPost.excerpt}</p>
-              <div className="flex items-center gap-4 text-xs text-white/60">
-                <span className="flex items-center gap-1"><User className="w-3 h-3" /> {featuredPost.authorName}</span>
-                <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {featuredPost.readingTime}</span>
-                <span className="flex items-center gap-1"><Tag className="w-3 h-3" /> {featuredPost.category}</span>
+            </div>
+
+            {/* Content side */}
+            <div className="lg:col-span-5 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+              <div>
+                <span
+                  className="inline-block text-[11px] font-mono uppercase tracking-wider font-bold mb-3"
+                  style={{ color: 'var(--bm-primary, #E2AA00)' }}
+                >
+                  {featuredPost.category}
+                </span>
+
+                <h2
+                  className="font-display font-extrabold text-xl sm:text-2xl lg:text-3xl leading-snug mb-3 group-hover:underline underline-offset-4"
+                  style={{ color: 'var(--bm-heading, #FFFFFF)' }}
+                >
+                  {featuredPost.title}
+                </h2>
+
+                <p
+                  className="text-xs sm:text-sm leading-relaxed line-clamp-3 sm:line-clamp-4 mb-6"
+                  style={{ color: 'var(--bm-body, #A0A0A0)' }}
+                >
+                  {featuredPost.excerpt}
+                </p>
+              </div>
+
+              <div
+                className="pt-4 border-t flex items-center justify-between text-xs"
+                style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }}
+              >
+                <div className="flex items-center gap-2.5">
+                  {featuredPost.authorAvatar ? (
+                    <img src={featuredPost.authorAvatar} alt={featuredPost.authorName} className="w-8 h-8 rounded-full object-cover border border-[#E2AA00]/40" />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#E2AA00]/20 text-[#E2AA00]">
+                      <User className="w-4 h-4" />
+                    </div>
+                  )}
+                  <div>
+                    <span className="font-bold block text-xs" style={{ color: 'var(--bm-heading, #FFFFFF)' }}>{featuredPost.authorName}</span>
+                    <span className="text-[10px]" style={{ color: 'var(--bm-secondary-text, #8A8A8A)' }}>{featuredPost.readingTime}</span>
+                  </div>
+                </div>
+
+                <span
+                  className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--bm-primary, #E2AA00)' }}
+                >
+                  Read Story <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </span>
               </div>
             </div>
           </div>
@@ -217,12 +272,27 @@ function BlogLanding({ navigate, isDark, publishedPosts, blogCategories }) {
             }`}
           >
             {post.coverImage && (
-              <div className="relative h-44 overflow-hidden">
-                <img src={post.coverImage} alt={post.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              <div className="relative h-56 sm:h-60 overflow-hidden bg-black/60 flex items-center justify-center">
+                {/* Ambient blur backdrop */}
+                <img
+                  src={post.coverImage}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover filter blur-xl opacity-40 scale-110 select-none pointer-events-none"
                 />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider"
-                  style={{ backgroundColor: isDark ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.9)', color: 'var(--bm-primary, #E2AA00)', backdropFilter: 'blur(8px)' }}
+                {/* Crisp fitted image */}
+                <img
+                  src={post.coverImage}
+                  alt={post.title}
+                  className="relative z-10 w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
+                />
+                <span
+                  className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider shadow-md"
+                  style={{
+                    backgroundColor: isDark ? 'rgba(0,0,0,0.80)' : 'rgba(255,255,255,0.95)',
+                    color: 'var(--bm-primary, #E2AA00)',
+                    backdropFilter: 'blur(8px)',
+                    border: '1px solid rgba(226,170,0,0.35)'
+                  }}
                 >
                   {post.category}
                 </span>
@@ -359,12 +429,28 @@ function ArticleView({ slug, navigate, isDark, publishedPosts }) {
         <ChevronLeft className="w-4 h-4" /> Back to Journal
       </motion.button>
 
-      {/* Cover image */}
+      {/* Cover image - fitted without cropping */}
       {post.coverImage && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-          className={`relative rounded-3xl overflow-hidden mb-8 ${isDark ? 'border border-white/10' : 'border border-[#8C5800]/15'}`}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className={`relative rounded-3xl overflow-hidden mb-8 min-h-[300px] max-h-[580px] sm:max-h-[640px] flex items-center justify-center bg-black/60 ${
+            isDark ? 'border border-white/10' : 'border border-[#8C5800]/15 shadow-xl'
+          }`}
         >
-          <img src={post.coverImage} alt={post.title} className="w-full h-56 sm:h-72 lg:h-96 object-cover" />
+          {/* Ambient blurred backdrop to fill entire space */}
+          <img
+            src={post.coverImage}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover filter blur-2xl opacity-40 scale-110 select-none pointer-events-none"
+          />
+          {/* Sharp main image fitted perfectly */}
+          <img
+            src={post.coverImage}
+            alt={post.title}
+            className="relative z-10 max-h-[580px] sm:max-h-[640px] w-auto max-w-full object-contain mx-auto p-2 sm:p-4 rounded-2xl shadow-2xl transition-transform duration-500"
+          />
         </motion.div>
       )}
 
@@ -447,7 +533,10 @@ function ArticleView({ slug, navigate, isDark, publishedPosts }) {
                 }`}
               >
                 {rp.coverImage && (
-                  <img src={rp.coverImage} alt={rp.title} className="w-full h-32 object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <div className="relative h-40 overflow-hidden bg-black/50 flex items-center justify-center">
+                    <img src={rp.coverImage} alt="" className="absolute inset-0 w-full h-full object-cover filter blur-lg opacity-35 scale-110 select-none pointer-events-none" />
+                    <img src={rp.coverImage} alt={rp.title} className="relative z-10 w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105" />
+                  </div>
                 )}
                 <div className="p-4">
                   <h4 className="font-display font-bold text-sm leading-snug line-clamp-2 mb-1 group-hover:underline underline-offset-2"

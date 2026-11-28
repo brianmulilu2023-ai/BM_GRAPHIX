@@ -424,8 +424,8 @@ export default function BlogStudio({ navigate }) {
               <div>
                 <label className="text-[11px] font-mono text-[#A0A0A0]">Cover Image</label>
                 <div className="flex items-center gap-3 mt-1.5">
-                  <div className="w-24 h-14 rounded-lg bg-white/10 border border-white/10 overflow-hidden flex-shrink-0">
-                    <img src={editingPost.coverImage} alt="Cover" className="w-full h-full object-cover" />
+                  <div className="w-24 h-14 rounded-lg bg-black/40 border border-white/10 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <img src={editingPost.coverImage} alt="Cover" className="w-full h-full object-contain" />
                   </div>
                   <div className="flex-1 flex gap-2">
                     <input
