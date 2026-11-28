@@ -3,6 +3,7 @@ import { projectService } from '../services/projectService';
 import { adminService } from '../services/adminService';
 import { mediaService } from '../services/mediaService';
 import { inquiryService } from '../services/inquiryService';
+import { contentService } from '../services/contentService';
 import {
   fetchCloudSiteSettings,
   saveCloudSiteSettings,
@@ -24,6 +25,7 @@ export function ProjectProvider({ children }) {
   const [siteSettings, setSiteSettings] = useState(() => adminService.getSiteSettings());
   const [mediaItems, setMediaItems] = useState(() => mediaService.getAllMedia());
   const [inquiries, setInquiries] = useState(() => inquiryService.getInquiries());
+  const [extendedContent, setExtendedContent] = useState(() => contentService.getAllContent());
   const [toast, setToast] = useState(null);
 
   // Load projects, media, inquiries, and admin auth state
@@ -71,6 +73,19 @@ export function ProjectProvider({ children }) {
     }).catch(() => {
       setMediaItems(mediaService.getAllMedia());
     });
+
+    // Extended pages content (Process, Testimonials, Pricing, Blog)
+    contentService.loadCloudContentAsync().then((c) => {
+      if (c) setExtendedContent(c);
+    }).catch(() => {});
+
+    const handleContentUpdate = (e) => {
+      if (e?.detail) setExtendedContent(e.detail);
+    };
+    window.addEventListener('bm_content_updated', handleContentUpdate);
+    return () => {
+      window.removeEventListener('bm_content_updated', handleContentUpdate);
+    };
   }, []);
 
   const showToast = (message, type = 'gold') => {
@@ -460,6 +475,10 @@ export function ProjectProvider({ children }) {
         addInquiry: handleAddInquiry,
         markInquiryStatus: handleMarkInquiryStatus,
         deleteInquiry: handleDeleteInquiry,
+
+        // Extended Content (Process, Testimonials, Pricing, Blog)
+        extendedContent,
+        contentService,
 
         // Toast Feedback
         toast,

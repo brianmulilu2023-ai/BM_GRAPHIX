@@ -21,6 +21,10 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
+import Process from './pages/Process';
+import Testimonials from './pages/Testimonials';
+import Pricing from './pages/Pricing';
+import Blog from './pages/Blog';
 
 import { DEFAULT_BRAND_THEME } from './services/adminService';
 
@@ -200,6 +204,10 @@ export default function App() {
   const renderPage = () => {
     const normalized = currentPath.toLowerCase().replace(/\/$/, '') || '/';
 
+    if (normalized === '/blog' || normalized.startsWith('/blog/')) {
+      return <Blog navigate={navigate} currentPath={currentPath} />;
+    }
+
     switch (normalized) {
       case '/':
         return <Home navigate={navigate} />;
@@ -213,6 +221,15 @@ export default function App() {
         return <About navigate={navigate} />;
       case '/contact':
         return <Contact navigate={navigate} />;
+      case '/process':
+      case '/our-process':
+        return <Process navigate={navigate} />;
+      case '/testimonials':
+      case '/reviews':
+        return <Testimonials navigate={navigate} />;
+      case '/pricing':
+      case '/packages':
+        return <Pricing navigate={navigate} />;
       case '/admin/login':
       case '/admin':
         return <AdminLogin navigate={navigate} />;

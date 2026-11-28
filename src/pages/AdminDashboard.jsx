@@ -60,8 +60,15 @@ import {
   ArrowRight,
   RotateCw,
   Moon,
-  Award
+  Award,
+  Milestone,
+  Quote,
+  BookOpen
 } from 'lucide-react';
+import ProcessStudio from '../components/admin/ProcessStudio';
+import TestimonialsStudio from '../components/admin/TestimonialsStudio';
+import PricingStudio from '../components/admin/PricingStudio';
+import BlogStudio from '../components/admin/BlogStudio';
 import { optimizeVideoTikTokStyle } from '../utils/imageCompressor';
 import { useProjects } from '../context/ProjectContext';
 import { useTheme } from '../context/ThemeContext';
@@ -1527,6 +1534,10 @@ export default function AdminDashboard({ navigate }) {
       group: 'Content Studio',
       items: [
         { id: 'pages', label: 'Pages & Bio Editor', icon: FileText, badge: 'Live', badgeColor: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' },
+        { id: 'process', label: 'Our Process', icon: Milestone, badge: '6 Stages', badgeColor: 'bg-[#E2AA00]/20 text-[#E2AA00] border border-[#E2AA00]/40' },
+        { id: 'testimonials', label: 'Testimonials', icon: Quote, badge: 'Verified', badgeColor: 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40' },
+        { id: 'pricing', label: 'Pricing Packages', icon: Tag, badge: 'Tiers', badgeColor: 'bg-[#E2AA00]/20 text-[#E2AA00] border border-[#E2AA00]/40' },
+        { id: 'blog', label: 'Blog Journal', icon: BookOpen, badge: 'Journal', badgeColor: 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40' },
         { id: 'upload', label: 'New Project', icon: FolderPlus, badge: null, highlight: true },
         { id: 'projects', label: 'Manage Projects', icon: Layers, badge: projects.length },
         { id: 'hero-showcase', label: 'Hero Showcase Cards', icon: Film, badge: `${showcaseItems.length} slides`, badgeColor: 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40' },
@@ -1558,6 +1569,10 @@ export default function AdminDashboard({ navigate }) {
     comments: { title: 'Comments Moderation', subtitle: 'Review community engagement and feedback on portfolio posts' },
     'hero-showcase': { title: 'Hero Showcase Cards Studio', subtitle: `Customize the rotating right-hand showcase cards on the Home landing page (${showcaseItems.length} active slides)` },
     pages: { title: 'Pages & Bio Editor', subtitle: 'Edit About Me bio, Services list & Contact channels across the website' },
+    process: { title: 'Our Process Studio', subtitle: 'Manage the 6 creative stages, artistic principles, project delivery timelines, and client FAQs' },
+    testimonials: { title: 'Testimonials Manager', subtitle: 'Review, approve, feature, and curate verified client feedback' },
+    pricing: { title: 'Pricing Packages Studio', subtitle: 'Configure transparent package tiers, inclusions, revisions, and commercial rates' },
+    blog: { title: 'The Creative Journal Studio', subtitle: 'Draft, publish, and edit editorial articles, categories, and SEO metadata' },
     ticker: { title: 'Ticker Studio', subtitle: `Manage the Endless Masterpiece Ticker — upload images, control size, speed & source (${tickerItems.length} custom images)` },
     atmosphere: { title: 'Atmosphere & Per-Branding Studio', subtitle: 'Live landing page visibility controls, background depth & bespoke branding presets' },
     'brand-theme': { title: 'Brand & Theme Settings', subtitle: 'Customize Light & Dark mode brand colours independently — changes sync to all devices instantly' },
@@ -6034,6 +6049,26 @@ export default function AdminDashboard({ navigate }) {
           )}
         </div>
       )}
+
+      {/* ============================================================
+          TAB: OUR PROCESS STUDIO
+          ============================================================ */}
+      {activeTab === 'process' && <ProcessStudio />}
+
+      {/* ============================================================
+          TAB: TESTIMONIALS MANAGER
+          ============================================================ */}
+      {activeTab === 'testimonials' && <TestimonialsStudio />}
+
+      {/* ============================================================
+          TAB: PRICING PACKAGES STUDIO
+          ============================================================ */}
+      {activeTab === 'pricing' && <PricingStudio />}
+
+      {/* ============================================================
+          TAB: THE CREATIVE JOURNAL BLOG STUDIO
+          ============================================================ */}
+      {activeTab === 'blog' && <BlogStudio navigate={navigate} />}
 
       {/* ============================================================
           TAB 7: ADMIN ACCOUNT PROFILE & WEBSITE SETTINGS

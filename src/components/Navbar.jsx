@@ -23,7 +23,11 @@ export default function Navbar({ currentPath, navigate }) {
   const navLinks = [
     { label: 'Home', path: '/' },
     { label: 'Work', path: '/work' },
+    { label: 'Process', path: '/process' },
     { label: 'Services', path: '/services' },
+    { label: 'Pricing', path: '/pricing' },
+    { label: 'Reviews', path: '/testimonials' },
+    { label: 'Blog', path: '/blog' },
     { label: 'About', path: '/about' },
     { label: 'Contact', path: '/contact' },
   ];
@@ -124,14 +128,14 @@ export default function Navbar({ currentPath, navigate }) {
             </motion.button>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-8">
+            <nav className="hidden lg:flex items-center gap-3 xl:gap-6">
               {navLinks.map((link) => {
-                const isActive = currentPath === link.path;
+                const isActive = currentPath === link.path || (link.path === '/blog' && currentPath?.startsWith('/blog'));
                 return (
                   <button
                     key={link.path}
                     onClick={() => handleNavClick(link.path)}
-                    className="relative text-xs uppercase tracking-[0.2em] font-bold transition-colors duration-300"
+                    className="relative text-[11px] xl:text-xs uppercase tracking-[0.12em] xl:tracking-[0.18em] font-bold transition-colors duration-300"
                     style={{ color: isActive ? navActiveColor : textSecondary }}
                     onMouseEnter={e => { if (!isActive) e.currentTarget.style.color = navActiveColor; }}
                     onMouseLeave={e => { if (!isActive) e.currentTarget.style.color = textSecondary; }}
@@ -154,7 +158,7 @@ export default function Navbar({ currentPath, navigate }) {
             </nav>
 
             {/* Right Action: Theme Toggle + Hire Me button */}
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden lg:flex items-center gap-3">
               {/* Light/Dark Toggle */}
               <ThemeToggle />
 
@@ -175,7 +179,7 @@ export default function Navbar({ currentPath, navigate }) {
             </div>
 
             {/* Mobile Menu Button */}
-            <div className="flex md:hidden items-center gap-3">
+            <div className="flex lg:hidden items-center gap-3">
               {/* Theme toggle on mobile too */}
               <ThemeToggle />
               <button
@@ -199,7 +203,7 @@ export default function Navbar({ currentPath, navigate }) {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="fixed top-[64px] sm:top-[70px] left-0 right-0 z-30 mobile-menu-bg backdrop-blur-2xl border-b border-[#D4AF37]/20 px-6 py-8 md:hidden"          >
+            className="fixed top-[64px] sm:top-[70px] left-0 right-0 z-30 mobile-menu-bg backdrop-blur-2xl border-b border-[#D4AF37]/20 px-6 py-8 lg:hidden"          >
             <div className="flex flex-col gap-6">
               {navLinks.map((link) => {
                 const isActive = currentPath === link.path;

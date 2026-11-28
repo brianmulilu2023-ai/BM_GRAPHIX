@@ -127,11 +127,15 @@ export default function Footer({ navigate }) {
             >
               Explore
             </h4>
-            <ul className="space-y-3 text-sm">
+            <ul className="space-y-2.5 text-sm">
               {[
                 { label: 'Home', path: '/' },
                 { label: 'Portfolio & Gallery', path: '/work' },
+                { label: 'Our Creative Process', path: '/process' },
                 { label: 'Creative Services', path: '/services' },
+                { label: 'Pricing & Packages', path: '/pricing' },
+                { label: 'Client Testimonials', path: '/testimonials' },
+                { label: 'The Creative Journal', path: '/blog' },
                 { label: 'About Brian', path: '/about' },
                 { label: 'Contact & Inquiries', path: '/contact' },
               ].map((item) => (
