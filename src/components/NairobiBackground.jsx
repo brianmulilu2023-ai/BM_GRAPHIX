@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useProjects } from '../context/ProjectContext';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 export default function NairobiBackground({ currentPath = '/' }) {
   const [offsetY, setOffsetY] = useState(0);
@@ -108,11 +109,16 @@ export default function NairobiBackground({ currentPath = '/' }) {
       aria-hidden="true"
       style={{ transition: 'background 0.5s ease' }}
     >
-      {/* Parallax Background Layer with dynamic image, opacity and 100% crystal clear capability */}
-      <div
-        className="absolute inset-0 bg-cover bg-center scale-105"
+      {/* Parallax Background Layer with dynamic responsive WebP image & 100% clarity */}
+      <img
+        src={getOptimizedImageUrl(activeBgImage)}
+        srcSet={getImageSrcSet(activeBgImage)}
+        sizes="100vw"
+        alt=""
+        fetchPriority={isHomePage || isWorkPage ? 'high' : 'low'}
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover object-center scale-105"
         style={{
-          backgroundImage: `url('${activeBgImage}')`,
           transform: `translateY(-${offsetY}px)`,
           opacity: currentSkylineOpacity,
           filter: filterStyle,

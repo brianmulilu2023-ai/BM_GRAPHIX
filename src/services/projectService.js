@@ -19,7 +19,7 @@ const LIKES_KEY = 'bm_graphix_user_likes_v1';
 
 class ProjectService {
   constructor() {
-    this.initStorage();
+    this._initPromise = this.initStorage();
   }
 
   async initStorage() {
@@ -99,16 +99,20 @@ class ProjectService {
   // Get all projects
   async getProjects() {
     try {
-      // Check Supabase first so all browsers get the same data
-      const cloudProjects = await fetchCloudProjects();
-      if (Array.isArray(cloudProjects) && cloudProjects.length > 0) {
-        await storageDB.set(STORAGE_KEY, cloudProjects);
-        return cloudProjects;
+      if (this._initPromise) {
+        await this._initPromise;
       }
 
       const dbProjects = await storageDB.get(STORAGE_KEY);
       if (Array.isArray(dbProjects) && dbProjects.length > 0) {
         return dbProjects;
+      }
+
+      // Fallback cloud fetch only if storage wasn't populated during init
+      const cloudProjects = await fetchCloudProjects();
+      if (Array.isArray(cloudProjects) && cloudProjects.length > 0) {
+        await storageDB.set(STORAGE_KEY, cloudProjects);
+        return cloudProjects;
       }
       const data = localStorage.getItem(STORAGE_KEY);
       if (data) {

@@ -18,6 +18,7 @@ import {
 import { useProjects } from '../context/ProjectContext';
 import { useTheme } from '../context/ThemeContext';
 import { contentService } from '../services/contentService';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 // Simple markdown-ish renderer
 function renderContent(raw) {
@@ -161,13 +162,17 @@ function BlogLanding({ navigate, isDark, publishedPosts, blogCategories }) {
               {featuredPost.coverImage && (
                 <>
                   <img
-                    src={featuredPost.coverImage}
+                    src={getOptimizedImageUrl(featuredPost.coverImage, 'mobile')}
                     alt=""
+                    decoding="async"
                     className="absolute inset-0 w-full h-full object-cover filter blur-2xl opacity-40 scale-110 select-none pointer-events-none"
                   />
                   <img
-                    src={featuredPost.coverImage}
+                    src={getOptimizedImageUrl(featuredPost.coverImage)}
+                    srcSet={getImageSrcSet(featuredPost.coverImage)}
+                    sizes="(max-width: 1024px) 95vw, 55vw"
                     alt={featuredPost.title}
+                    decoding="async"
                     className="relative z-10 w-full h-full max-h-[440px] object-contain p-2 sm:p-4 transition-transform duration-700 group-hover:scale-[1.02]"
                   />
                 </>
@@ -275,14 +280,20 @@ function BlogLanding({ navigate, isDark, publishedPosts, blogCategories }) {
               <div className="relative h-56 sm:h-60 overflow-hidden bg-black/60 flex items-center justify-center">
                 {/* Ambient blur backdrop */}
                 <img
-                  src={post.coverImage}
+                  src={getOptimizedImageUrl(post.coverImage, 'mobile')}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover filter blur-xl opacity-40 scale-110 select-none pointer-events-none"
                 />
                 {/* Crisp fitted image */}
                 <img
-                  src={post.coverImage}
+                  src={getOptimizedImageUrl(post.coverImage, 'mobile')}
+                  srcSet={getImageSrcSet(post.coverImage)}
+                  sizes="(max-width: 768px) 95vw, (max-width: 1024px) 48vw, 31vw"
                   alt={post.title}
+                  loading="lazy"
+                  decoding="async"
                   className="relative z-10 w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
                 />
                 <span
@@ -441,14 +452,18 @@ function ArticleView({ slug, navigate, isDark, publishedPosts }) {
         >
           {/* Ambient blurred backdrop to fill entire space */}
           <img
-            src={post.coverImage}
+            src={getOptimizedImageUrl(post.coverImage, 'mobile')}
             alt=""
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover filter blur-2xl opacity-40 scale-110 select-none pointer-events-none"
           />
           {/* Sharp main image fitted perfectly */}
           <img
-            src={post.coverImage}
+            src={getOptimizedImageUrl(post.coverImage)}
+            srcSet={getImageSrcSet(post.coverImage)}
+            sizes="(max-width: 1024px) 95vw, 850px"
             alt={post.title}
+            decoding="async"
             className="relative z-10 max-h-[580px] sm:max-h-[640px] w-auto max-w-full object-contain mx-auto p-2 sm:p-4 rounded-2xl shadow-2xl transition-transform duration-500"
           />
         </motion.div>
@@ -534,8 +549,8 @@ function ArticleView({ slug, navigate, isDark, publishedPosts }) {
               >
                 {rp.coverImage && (
                   <div className="relative h-40 overflow-hidden bg-black/50 flex items-center justify-center">
-                    <img src={rp.coverImage} alt="" className="absolute inset-0 w-full h-full object-cover filter blur-lg opacity-35 scale-110 select-none pointer-events-none" />
-                    <img src={rp.coverImage} alt={rp.title} className="relative z-10 w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105" />
+                    <img src={getOptimizedImageUrl(rp.coverImage, 'mobile')} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover filter blur-lg opacity-35 scale-110 select-none pointer-events-none" />
+                    <img src={getOptimizedImageUrl(rp.coverImage, 'mobile')} alt={rp.title} loading="lazy" decoding="async" className="relative z-10 w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105" />
                   </div>
                 )}
                 <div className="p-4">

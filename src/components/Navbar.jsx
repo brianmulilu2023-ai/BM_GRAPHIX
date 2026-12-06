@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ArrowUpRight, ChevronDown } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '../context/ThemeContext';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 export default function Navbar({ currentPath, navigate }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -111,8 +112,9 @@ export default function Navbar({ currentPath, navigate }) {
                   }}
                 >
                   <img
-                    src="/assets/logo/BM_OFFICIAL_LOGO.png"
+                    src={getOptimizedImageUrl('/assets/logo/BM_OFFICIAL_LOGO.png', 'mobile')}
                     alt="BM Graphix Logo"
+                    decoding="async"
                     className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>

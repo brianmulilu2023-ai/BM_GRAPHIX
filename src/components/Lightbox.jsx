@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
 import ResponsiveVideoPlayer from './ResponsiveVideoPlayer';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 export default function Lightbox() {
   const {
@@ -323,8 +324,11 @@ export default function Lightbox() {
                     animate={{ scale: zoomLevel }}
                   >
                     <img
-                      src={currentImage}
+                      src={getOptimizedImageUrl(currentImage)}
+                      srcSet={getImageSrcSet(currentImage)}
+                      sizes="(max-width: 1024px) 95vw, 58vw"
                       alt={lightboxProject.title}
+                      decoding="async"
                       className="max-h-[42vh] sm:max-h-[46vh] lg:max-h-[64vh] w-auto max-w-full object-contain rounded-xl shadow-[0_15px_40px_rgba(0,0,0,0.8)] border border-white/5 pointer-events-auto"
                     />
                   </motion.div>
@@ -415,7 +419,7 @@ export default function Lightbox() {
                             : 'border-transparent opacity-60 hover:opacity-100'
                         }`}
                       >
-                        <img src={img} alt="" className="w-full h-full object-cover" />
+                        <img src={getOptimizedImageUrl(img, 'mobile')} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       </button>
                     );
                   })}

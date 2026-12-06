@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Play, Layers, Eye, ArrowUpRight } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 export default function ProjectCard({ project, priority = false }) {
   const { openLightbox, toggleLike, isProjectLiked } = useProjects();
@@ -29,12 +30,21 @@ export default function ProjectCard({ project, priority = false }) {
     >
       {/* Media Container with 3:4 Poster Aspect Ratio */}
       <div className="relative overflow-hidden bg-neutral-950 aspect-[3/4] w-full flex-1">
-        <img
-          src={project.thumbnail || (project.images && project.images[0]) || '/assets/BM_BLCK.png'}
-          alt={project.title}
-          loading={priority ? 'eager' : 'lazy'}
-          className="w-full h-full object-cover transform duration-700 ease-out group-hover:scale-105 filter group-hover:brightness-105"
-        />
+        {(() => {
+          const rawSrc = project.thumbnail || (project.images && project.images[0]) || '/assets/BM_BLCK.png';
+          return (
+            <img
+              src={getOptimizedImageUrl(rawSrc)}
+              srcSet={getImageSrcSet(rawSrc)}
+              sizes="(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 24vw"
+              alt={project.title}
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+              decoding="async"
+              className="w-full h-full object-cover transform duration-700 ease-out group-hover:scale-105 filter group-hover:brightness-105"
+            />
+          );
+        })()}
 
         {/* Media Type Badges */}
         <div className="absolute top-2 sm:top-3 left-2 sm:left-3 z-10 flex items-center gap-1 pointer-events-none">

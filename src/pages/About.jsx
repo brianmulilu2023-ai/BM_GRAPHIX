@@ -14,6 +14,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 export default function About({ navigate }) {
   const { adminUser, siteSettings } = useProjects();
@@ -91,8 +92,11 @@ export default function About({ navigate }) {
         >
           <div className="relative mx-auto max-w-md rounded-3xl overflow-hidden border-2 border-[#D4AF37]/50 shadow-[0_15px_50px_rgba(212,175,55,0.25)] bg-[#121212] aspect-[3/4]">
             <img
-              src={profilePhoto}
+              src={getOptimizedImageUrl(profilePhoto)}
+              srcSet={getImageSrcSet(profilePhoto)}
+              sizes="(max-width: 1024px) 90vw, 450px"
               alt={`${profileName} — ${profileRole}`}
+              decoding="async"
               className="w-full h-full object-cover object-[center_18%] filter contrast-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80" />

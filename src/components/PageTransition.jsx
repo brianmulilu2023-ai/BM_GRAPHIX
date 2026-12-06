@@ -16,7 +16,7 @@ export default function PageTransition({ routeKey, children }) {
         initial="initial"
         animate="animate"
         exit="exit"
-        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       >
         {children}
       </motion.div>

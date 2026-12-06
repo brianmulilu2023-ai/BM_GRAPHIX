@@ -2,21 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Preloader() {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem('bm_has_preloaded');
+    } catch {
+      return false;
+    }
+  });
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    // Only show once per session to avoid annoying user on page changes
-    try {
-      const hasLoaded = sessionStorage.getItem('bm_has_preloaded');
-      if (hasLoaded) {
-        setLoading(false);
-        return;
-      }
-    } catch {
-      // sessionStorage restricted / unavailable
-    }
+    if (!loading) return;
 
+    // Fast, non-stalling progress sweep so hero paints promptly on first visit
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
@@ -28,15 +26,15 @@ export default function Preloader() {
             } catch {
               // ignore
             }
-          }, 400);
+          }, 120);
           return 100;
         }
-        return prev + Math.floor(Math.random() * 18) + 8;
+        return Math.min(100, prev + 34);
       });
-    }, 70);
+    }, 55);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [loading]);
 
   return (
     <AnimatePresence>
@@ -44,8 +42,8 @@ export default function Preloader() {
         <motion.div
           key="preloader"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#0A0A0A] text-[#F5F1E8]"
         >
           {/* Subtle Background Glow */}
@@ -53,22 +51,23 @@ export default function Preloader() {
 
           {/* Logo Animation */}
           <motion.div
-            initial={{ scale: 0.85, opacity: 0 }}
+            initial={{ scale: 0.92, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.8, ease: 'easeOut' }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
             className="relative mb-8 text-center"
           >
             <div className="relative inline-block">
-              <div className="relative flex items-center justify-center w-52 md:w-64 h-52 md:h-64 overflow-hidden">
+              <div className="relative flex items-center justify-center w-44 md:w-56 h-44 md:h-56 overflow-hidden">
                 <img
-                  src="/assets/logo/BM_OFFICIAL_LOGO.png"
+                  src="/assets/logo/BM_OFFICIAL_LOGO.webp"
                   alt="BM Graphix"
+                  decoding="async"
                   className="w-full h-full object-contain filter drop-shadow-[0_8px_30px_rgba(212,175,55,0.4)]"
                 />
                 <motion.div
                   className="absolute inset-0 bg-gradient-to-r from-transparent via-[#F5D77A]/20 to-transparent pointer-events-none"
                   animate={{ x: ['-100%', '100%'] }}
-                  transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+                  transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
                 />
               </div>
             </div>

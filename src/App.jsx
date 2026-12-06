@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { ProjectProvider, useProjects } from './context/ProjectContext';
 import { useTheme } from './context/ThemeContext';
 import NairobiBackground from './components/NairobiBackground';
@@ -13,18 +13,29 @@ import Toast from './components/Toast';
 import PageTransition from './components/PageTransition';
 import GoldParticles from './components/GoldParticles';
 
-// Pages
+// Pages (Home stays eager for instant initial load; secondary & admin pages code-split)
 import Home from './pages/Home';
-import Gallery from './pages/Gallery';
-import Services from './pages/Services';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import AdminLogin from './pages/AdminLogin';
-import AdminDashboard from './pages/AdminDashboard';
-import Process from './pages/Process';
-import Testimonials from './pages/Testimonials';
-import Pricing from './pages/Pricing';
-import Blog from './pages/Blog';
+const Gallery = lazy(() => import('./pages/Gallery'));
+const Services = lazy(() => import('./pages/Services'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const Process = lazy(() => import('./pages/Process'));
+const Testimonials = lazy(() => import('./pages/Testimonials'));
+const Pricing = lazy(() => import('./pages/Pricing'));
+const Blog = lazy(() => import('./pages/Blog'));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 px-4 pt-28">
+      <div className="w-8 h-8 rounded-full border-2 border-[#E2AA00] border-t-transparent animate-spin" />
+      <span className="text-[11px] font-mono uppercase tracking-[0.25em] opacity-70">
+        Loading...
+      </span>
+    </div>
+  );
+}
 
 import { DEFAULT_BRAND_THEME } from './services/adminService';
 
@@ -265,10 +276,12 @@ export default function App() {
         {/* Public Navigation Header — hidden in Admin Dashboard so Sidebar reaches top */}
         {!isAdminRoute && <Navbar currentPath={currentPath} navigate={navigate} />}
 
-        {/* Main Content Area — wrapped in page transition */}
+        {/* Main Content Area — wrapped in page transition & Suspense for split routes */}
         <main className={`relative z-10 ${isAdminRoute ? 'min-h-screen' : 'min-h-[calc(100vh-200px)]'}`}>
           <PageTransition routeKey={currentPath}>
-            {renderPage()}
+            <Suspense fallback={<RouteLoadingFallback />}>
+              {renderPage()}
+            </Suspense>
           </PageTransition>
         </main>
 

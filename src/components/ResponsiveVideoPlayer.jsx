@@ -24,6 +24,7 @@ export default function ResponsiveVideoPlayer({
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
+  const attemptedAutoPlaySrcRef = useRef('');
   const [resolvedSrc, setResolvedSrc] = useState('');
   const [isInView, setIsInView] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -32,10 +33,14 @@ export default function ResponsiveVideoPlayer({
   const [isMuted, setIsMuted] = useState(muted);
   const [isLoading, setIsLoading] = useState(true);
 
+  useEffect(() => {
+    setIsMuted(muted);
+  }, [muted]);
+
   // Lazy loading observer: only buffer media when within 250px of viewport
   useEffect(() => {
     if (!containerRef.current) return;
-    
+
     // Fallback if IntersectionObserver is not supported
     if (typeof IntersectionObserver === 'undefined') {
       setIsInView(true);
@@ -66,7 +71,8 @@ export default function ResponsiveVideoPlayer({
   // Safely resolve the video URL whenever src changes
   useEffect(() => {
     setHasError(false);
-    setIsLoading(true);
+    setIsLoading(Boolean(src));
+    attemptedAutoPlaySrcRef.current = '';
 
     if (!src) {
       setResolvedSrc('');
@@ -83,9 +89,67 @@ export default function ResponsiveVideoPlayer({
     }
   }, [src]);
 
+  // Reliable programmatic autoplay when visible & resolvedSrc is ready
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!autoPlay || !isInView || !resolvedSrc || !el || hasError) return;
+    if (attemptedAutoPlaySrcRef.current === resolvedSrc) return;
+
+    attemptedAutoPlaySrcRef.current = resolvedSrc;
+
+    const tryAutoPlay = () => {
+      if (!videoRef.current) return;
+      if (autoPlay) {
+        videoRef.current.muted = true;
+        setIsMuted(true);
+      }
+      const playPromise = videoRef.current.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            setIsPlaying(true);
+            setIsLoading(false);
+          })
+          .catch(() => {
+            // Gracefully fall back to muted autoplay if browser policy blocked sound
+            if (!videoRef.current) return;
+            videoRef.current.muted = true;
+            setIsMuted(true);
+            videoRef.current
+              .play()
+              .then(() => {
+                setIsPlaying(true);
+                setIsLoading(false);
+              })
+              .catch(() => {
+                setIsPlaying(false);
+              });
+          });
+      }
+    };
+
+    // Call play() immediately to initiate stream fetch & playback, plus retry on canplay
+    tryAutoPlay();
+    const onCanPlayRetry = () => {
+      if (videoRef.current && videoRef.current.paused) {
+        tryAutoPlay();
+      }
+    };
+    el.addEventListener('canplay', onCanPlayRetry, { once: true });
+    return () => el.removeEventListener('canplay', onCanPlayRetry);
+  }, [autoPlay, isInView, resolvedSrc, hasError]);
+
   const handleLoadedData = () => {
     setIsLoading(false);
     setHasError(false);
+  };
+
+  const handleCanPlay = () => {
+    setIsLoading(false);
+  };
+
+  const handleWaiting = () => {
+    if (isInView && !hasError) setIsLoading(true);
   };
 
   const handleError = (e) => {
@@ -131,22 +195,28 @@ export default function ResponsiveVideoPlayer({
       className={`relative w-full overflow-hidden rounded-xl bg-black flex items-center justify-center ${className}`}
       style={{ aspectRatio }}
     >
-      {/* Video Element — only connects stream when in viewport for lightning performance */}
-      {resolvedSrc && !hasError && (
+      {/* Video Element — mounts and connects stream only when in viewport */}
+      {resolvedSrc && isInView && !hasError && (
         <video
           ref={videoRef}
           key={resolvedSrc}
-          src={isInView ? resolvedSrc : undefined}
+          src={resolvedSrc}
           poster={poster || undefined}
           controls={controls}
-          autoPlay={autoPlay && isInView}
-          muted={autoPlay ? true : isMuted} // Autoplay on mobile strictly requires muted
+          autoPlay={autoPlay}
+          muted={isMuted}
           loop={loop}
           playsInline={playsInline}
           webkit-playsinline="true"
           x5-playsinline="true"
-          preload={isInView ? 'metadata' : 'none'}
+          preload="auto"
           onLoadedData={handleLoadedData}
+          onCanPlay={handleCanPlay}
+          onWaiting={handleWaiting}
+          onPlaying={() => {
+            setIsLoading(false);
+            setIsPlaying(true);
+          }}
           onError={handleError}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}

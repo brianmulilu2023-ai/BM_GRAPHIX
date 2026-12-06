@@ -452,7 +452,7 @@ class MediaService {
   constructor() {
     this.customCache = [];
     this.isLoaded = false;
-    this.init();
+    this._initPromise = this.init();
   }
 
   async init() {
@@ -540,8 +540,8 @@ class MediaService {
   }
 
   async getAllMediaAsync() {
-    if (!this.isLoaded) {
-      await this.init();
+    if (!this.isLoaded && this._initPromise) {
+      await this._initPromise;
     }
     return this.getAllMedia();
   }

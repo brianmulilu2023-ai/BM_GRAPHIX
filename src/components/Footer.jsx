@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUp, Heart, Mail, Phone, MessageCircle, Sparkles } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 export default function Footer({ navigate }) {
   const [secretClicks, setSecretClicks] = useState(0);
@@ -54,8 +55,10 @@ export default function Footer({ navigate }) {
             <div className="flex items-center gap-3.5">
               <div className="flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 flex-shrink-0">
                 <img
-                  src="/assets/logo/BM_OFFICIAL_LOGO.png"
+                  src={getOptimizedImageUrl('/assets/logo/BM_OFFICIAL_LOGO.png', 'mobile')}
                   alt="BM Graphix"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain filter drop-shadow-[0_6px_22px_rgba(226,170,0,0.35)]"
                 />
               </div>

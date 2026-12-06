@@ -19,6 +19,7 @@ import ProjectCard from '../components/ProjectCard';
 import MarqueeStrip from '../components/MarqueeStrip';
 import HeroSection from '../components/HeroSection';
 import ImageTicker from '../components/ImageTicker';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 /* ------------------------------------------------------------------
    Scroll-reveal hook (inline so we keep one file)
@@ -440,11 +441,20 @@ export default function Home({ navigate }) {
             {/* Image Col */}
             <div className="lg:col-span-5 relative reveal-left">
               <div className="relative mx-auto max-w-sm rounded-2xl overflow-hidden border-2 border-[#D4AF37]/50 shadow-[0_10px_40px_rgba(212,175,55,0.2)] aspect-[3/4]">
-                <img
-                  src={adminUser?.avatar || "/assets/brian-mulilu.jpg"}
-                  alt={`${adminUser?.name || "Brian Mulilu"} — ${adminUser?.role || "Graphic Designer & Motion Artist"}`}
-                  className="w-full h-full object-cover object-[center_18%] filter brightness-100 contrast-105"
-                />
+                {(() => {
+                  const avatarSrc = adminUser?.avatar || "/assets/brian-mulilu.jpg";
+                  return (
+                    <img
+                      src={getOptimizedImageUrl(avatarSrc)}
+                      srcSet={getImageSrcSet(avatarSrc)}
+                      sizes="(max-width: 1024px) 90vw, 384px"
+                      alt={`${adminUser?.name || "Brian Mulilu"} — ${adminUser?.role || "Graphic Designer & Motion Artist"}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover object-[center_18%] filter brightness-100 contrast-105"
+                    />
+                  );
+                })()}
                 <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black via-black/60 to-transparent p-4 text-center">
                   <span className="text-xs font-bold tracking-widest text-[#F5D77A] uppercase">{adminUser?.name || "Brian Mulilu"}</span>
                   <p className="text-[10px] text-[#8A8A8A]">{adminUser?.role || "Founder & Creative Director, BM Graphix"}</p>

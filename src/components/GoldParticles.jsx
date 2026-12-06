@@ -38,7 +38,8 @@ export default function GoldParticles({ currentPath = '/' }) {
     let H = (canvas.height = window.innerHeight);
     let raf;
 
-    const baseCount = isDark ? 55 : 35;
+    const isMobileViewport = W < 768;
+    const baseCount = isMobileViewport ? (isDark ? 24 : 16) : (isDark ? 55 : 35);
     const COUNT = Math.max(5, Math.round(baseCount * (particlesVisibility / 0.55)));
 
     const particles = Array.from({ length: COUNT }, () => ({
@@ -71,8 +72,10 @@ export default function GoldParticles({ currentPath = '/' }) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = COLORS[i % COLORS.length];
-        ctx.shadowBlur = isDark ? 8 : 4;
-        ctx.shadowColor = brandPrimary;
+        if (!isMobileViewport) {
+          ctx.shadowBlur = isDark ? 8 : 4;
+          ctx.shadowColor = brandPrimary;
+        }
         ctx.fill();
         ctx.restore();
       });

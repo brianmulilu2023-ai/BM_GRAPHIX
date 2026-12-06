@@ -197,6 +197,20 @@ function portfolioBackendPlugin() {
 export default defineConfig({
   base: '/',
   plugins: [react(), portfolioBackendPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('framer-motion')) return 'vendor-motion';
+            if (id.includes('@supabase')) return 'vendor-supabase';
+            if (id.includes('lucide-react')) return 'vendor-icons';
+            if (id.includes('react-dom') || id.includes('react')) return 'vendor-react';
+          }
+        }
+      }
+    }
+  },
   server: {
     host: true, // Listen on all network addresses (0.0.0.0) so mobile devices on LAN can connect!
     port: 3000,

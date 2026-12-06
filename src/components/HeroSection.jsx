@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Play, Volume2, VolumeX } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
 import { isVideoSource, resolveSafeVideoUrl } from '../utils/videoHelper';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 /* ─────────────────────────────────────────────
    Typewriter hook
@@ -83,7 +84,13 @@ function ImageColumn({ images, direction = 'up', speed = 40, delay = 0 }) {
       >
         {images.map((src, i) => (
           <div key={i} className="hero-img-cell">
-            <img src={src} alt="" loading="lazy" className="hero-img-cell-img" />
+            <img
+              src={getOptimizedImageUrl(src, 'mobile')}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="hero-img-cell-img"
+            />
           </div>
         ))}
       </div>
@@ -219,7 +226,9 @@ export function HeroShowcasePhone({
     }
   };
 
-  const ambientBackdropUrl = isVideo ? activeSlide.poster || '' : activeSlide.src;
+  const ambientBackdropUrl = isVideo
+    ? (activeSlide.poster ? getOptimizedImageUrl(activeSlide.poster, 'mobile') : '')
+    : getOptimizedImageUrl(activeSlide.src, 'mobile');
 
   return (
     <div className={`hero-iphone-container ${containerClassName}`.trim()}>
@@ -335,10 +344,14 @@ export function HeroShowcasePhone({
                 ) : (
                   <>
                     <img
-                      src={videoError && activeSlide.poster ? activeSlide.poster : activeSlide.src}
+                      src={getOptimizedImageUrl(videoError && activeSlide.poster ? activeSlide.poster : activeSlide.src)}
+                      srcSet={getImageSrcSet(videoError && activeSlide.poster ? activeSlide.poster : activeSlide.src)}
+                      sizes="(max-width: 640px) 310px, 340px"
                       alt={activeSlide.label || 'BM Graphix Masterpiece'}
                       className="hero-iphone-art-img"
                       loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
                     />
                     <div className="hero-iphone-art-shine" />
                   </>
@@ -427,8 +440,12 @@ export default function HeroSection({ navigate }) {
       {/* ══ NAIROBI CBD / CUSTOM HERO SKYLINE BACKDROP — HIGH CLARITY & VISIBILITY ══ */}
       <div className="hero-nairobi-backdrop" aria-hidden="true">
         <img
-          src={heroBgSrc}
+          src={getOptimizedImageUrl(heroBgSrc)}
+          srcSet={getImageSrcSet(heroBgSrc)}
+          sizes="100vw"
           alt=""
+          fetchPriority="high"
+          decoding="async"
           className="hero-nairobi-img"
         />
         <div className="hero-nairobi-overlay" />
@@ -466,8 +483,9 @@ export default function HeroSection({ navigate }) {
               className="flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 shrink-0"
             >
               <img
-                src="/assets/logo/BM_OFFICIAL_LOGO.png"
+                src={getOptimizedImageUrl('/assets/logo/BM_OFFICIAL_LOGO.png', 'mobile')}
                 alt="BM Graphix Official Logo"
+                decoding="async"
                 className="w-full h-full object-contain filter drop-shadow-[0_4px_16px_rgba(212,175,55,0.3)]"
               />
             </motion.div>
@@ -545,8 +563,15 @@ export default function HeroSection({ navigate }) {
           >
             <div className="hero-trust-avatars">
               {TRUST_IMGS.map((src, i) => (
-                <img key={i} src={src} alt="client" className="hero-trust-avatar"
-                  style={{ zIndex: TRUST_IMGS.length - i }} />
+                <img
+                  key={i}
+                  src={getOptimizedImageUrl(src, 'mobile')}
+                  alt="client"
+                  loading="lazy"
+                  decoding="async"
+                  className="hero-trust-avatar"
+                  style={{ zIndex: TRUST_IMGS.length - i }}
+                />
               ))}
             </div>
             <div className="hero-trust-text">

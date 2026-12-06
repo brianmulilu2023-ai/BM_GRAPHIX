@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Sparkles } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 export default function FloatingWhatsApp() {
   const [isOpen, setIsOpen] = useState(false);
@@ -27,8 +28,10 @@ export default function FloatingWhatsApp() {
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full overflow-hidden border border-[#D4AF37]/60">
                   <img
-                    src={avatarPhoto}
+                    src={getOptimizedImageUrl(avatarPhoto, 'mobile')}
                     alt={adminName}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-[center_18%]"
                   />
                 </div>

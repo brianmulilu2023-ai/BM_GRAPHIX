@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Sparkles, Eye, ArrowUpRight } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
+import { getOptimizedImageUrl, getImageSrcSet } from '../utils/imageOptimizer';
 
 /*
  * ImageTicker — Endless Artwork Reel
@@ -178,7 +179,9 @@ export default function ImageTicker({ navigate }) {
             >
               {/* Artwork image */}
               <img
-                src={item.path}
+                src={getOptimizedImageUrl(item.path, 'mobile')}
+                srcSet={getImageSrcSet(item.path)}
+                sizes="(max-width: 640px) 140px, 240px"
                 alt={item._real ? item.title : ''}
                 loading="lazy"
                 decoding="async"
