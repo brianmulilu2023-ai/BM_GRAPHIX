@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight, ChevronDown } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '../context/ThemeContext';
 
 export default function Navbar({ currentPath, navigate }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
   const { isDark } = useTheme();
 
   const textPrimary    = 'var(--bm-nav-link, ' + (isDark ? '#FFFFFF' : '#250C00') + ')';
@@ -20,7 +22,42 @@ export default function Navbar({ currentPath, navigate }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setMoreMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
+  const primaryNavLinks = [
+    { label: 'Home', path: '/' },
+    { label: 'Work', path: '/work' },
+    { label: 'Services', path: '/services' },
+    { label: 'About', path: '/about' },
+    { label: 'Contact', path: '/contact' },
+  ];
+
+  const moreNavLinks = [
+    { label: 'Our Process', path: '/process' },
+    { label: 'Pricing', path: '/pricing' },
+    { label: 'Reviews', path: '/testimonials' },
+    { label: 'Blog', path: '/blog' },
+  ];
+
+  const allNavLinks = [
     { label: 'Home', path: '/' },
     { label: 'Work', path: '/work' },
     { label: 'Process', path: '/process' },
@@ -32,9 +69,15 @@ export default function Navbar({ currentPath, navigate }) {
     { label: 'Contact', path: '/contact' },
   ];
 
+  const isPathActive = (path) =>
+    currentPath === path || (path === '/blog' && currentPath?.startsWith('/blog'));
+
+  const isMoreActive = moreNavLinks.some((link) => isPathActive(link.path));
+
   const handleNavClick = (path) => {
     navigate(path);
     setMobileMenuOpen(false);
+    setMoreMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -48,39 +91,18 @@ export default function Navbar({ currentPath, navigate }) {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            {/* Brand Logo - Sleek & Animated Luxury Lockup */}
+          <div className="flex items-center justify-between gap-6 xl:gap-10">
+            {/* Brand Logo - Clean Lockup Without Glow */}
             <motion.button
               onClick={() => handleNavClick('/')}
-              className="flex items-center gap-3 group text-left focus:outline-none relative select-none"
+              className="flex items-center gap-3 group text-left focus:outline-none relative select-none flex-shrink-0"
               aria-label="BM Graphix Home"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              {/* Animated Emblem Container */}
+              {/* Emblem Container */}
               <div className="relative w-11 h-11 sm:w-12 sm:h-12 flex-shrink-0 flex items-center justify-center">
-                {/* Breathing Ambient Gold Glow */}
-                <motion.div
-                  animate={{
-                    opacity: [0.35, 0.75, 0.35],
-                    scale: [0.95, 1.1, 0.95],
-                  }}
-                  transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute -inset-1 rounded-full blur-md pointer-events-none"
-                  style={{ backgroundColor: 'var(--bm-primary, #E2AA00)', opacity: 0.25 }}
-                />
-
-                {/* Rotating Luxury Golden Halo Ring */}
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
-                  className="absolute inset-0 rounded-full p-[1.5px]"
-                  style={{
-                    background: 'linear-gradient(45deg, var(--bm-primary, #E2AA00), var(--bm-accent, #FECD00), transparent)',
-                  }}
-                />
-
-                {/* Inner Dark Glass Disc */}
+                {/* Inner Glass Disc */}
                 <div
                   className="relative w-full h-full rounded-full backdrop-blur-md p-1.5 flex items-center justify-center transition-colors"
                   style={{
@@ -91,7 +113,7 @@ export default function Navbar({ currentPath, navigate }) {
                   <img
                     src="/assets/logo/BM_OFFICIAL_LOGO.png"
                     alt="BM Graphix Logo"
-                    className="w-full h-full object-contain filter drop-shadow-[0_2px_8px_rgba(212,175,55,0.4)] group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
               </div>
@@ -99,7 +121,7 @@ export default function Navbar({ currentPath, navigate }) {
               {/* Brand Typography */}
               <div className="flex flex-col justify-center">
                 <span
-                  className="font-display font-extrabold text-base sm:text-lg md:text-xl tracking-wider bg-clip-text text-transparent group-hover:brightness-110 transition-all duration-300 leading-none"
+                  className="font-display font-extrabold text-base sm:text-lg md:text-xl tracking-wider bg-clip-text text-transparent group-hover:brightness-110 transition-all duration-300 leading-none whitespace-nowrap"
                   style={{
                     backgroundImage: isDark
                       ? 'linear-gradient(135deg, var(--bm-accent, #FECD00), var(--bm-primary, #E2AA00), var(--bm-secondary, #C38C00))'
@@ -118,7 +140,7 @@ export default function Navbar({ currentPath, navigate }) {
                     ✦
                   </motion.span>
                   <span
-                    className="text-[9px] sm:text-[10px] tracking-[0.26em] uppercase font-bold leading-none"
+                    className="text-[9px] sm:text-[10px] tracking-[0.26em] uppercase font-bold leading-none whitespace-nowrap"
                     style={{ color: isDark ? 'var(--bm-primary, #E2AA00)' : 'var(--bm-secondary, #8C5800)' }}
                   >
                     Motion & Visual Art
@@ -128,14 +150,14 @@ export default function Navbar({ currentPath, navigate }) {
             </motion.button>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center gap-3 xl:gap-6">
-              {navLinks.map((link) => {
-                const isActive = currentPath === link.path || (link.path === '/blog' && currentPath?.startsWith('/blog'));
+            <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
+              {primaryNavLinks.map((link) => {
+                const isActive = isPathActive(link.path);
                 return (
                   <button
                     key={link.path}
                     onClick={() => handleNavClick(link.path)}
-                    className="relative text-[11px] xl:text-xs uppercase tracking-[0.12em] xl:tracking-[0.18em] font-bold transition-colors duration-300"
+                    className="relative text-xs uppercase tracking-[0.18em] font-bold transition-colors duration-300 whitespace-nowrap"
                     style={{ color: isActive ? navActiveColor : textSecondary }}
                     onMouseEnter={e => { if (!isActive) e.currentTarget.style.color = navActiveColor; }}
                     onMouseLeave={e => { if (!isActive) e.currentTarget.style.color = textSecondary; }}
@@ -155,16 +177,102 @@ export default function Navbar({ currentPath, navigate }) {
                   </button>
                 );
               })}
+
+              {/* Explore Dropdown for Extended Pages */}
+              <div
+                ref={moreMenuRef}
+                className="relative"
+                onMouseEnter={() => setMoreMenuOpen(true)}
+                onMouseLeave={() => setMoreMenuOpen(false)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setMoreMenuOpen((prev) => !prev)}
+                  className="relative inline-flex items-center gap-1 text-xs uppercase tracking-[0.18em] font-bold transition-colors duration-300 whitespace-nowrap"
+                  style={{ color: isMoreActive || moreMenuOpen ? navActiveColor : textSecondary }}
+                  aria-expanded={moreMenuOpen}
+                  aria-haspopup="menu"
+                >
+                  <span>Explore</span>
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${moreMenuOpen ? 'rotate-180' : ''}`} />
+                  {isMoreActive && (
+                    <motion.div
+                      layoutId="navIndicator"
+                      className="absolute -bottom-1.5 left-0 right-0 h-[2px] rounded-full"
+                      style={{
+                        background: 'linear-gradient(90deg, var(--bm-primary, #E2AA00), var(--bm-accent, #FECD00))',
+                        boxShadow: '0 0 8px var(--bm-primary, #E2AA00)',
+                      }}
+                      transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                    />
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {moreMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                      role="menu"
+                      className="absolute right-0 top-full pt-3 w-48 z-50"
+                    >
+                      <div
+                        className="rounded-2xl p-2 backdrop-blur-xl shadow-2xl border flex flex-col gap-1"
+                        style={{
+                          background: isDark ? 'rgba(14,14,14,0.96)' : 'rgba(255,249,232,0.98)',
+                          borderColor: 'var(--bm-border, ' + (isDark ? 'rgba(226,170,0,0.28)' : 'rgba(140,88,0,0.25)') + ')',
+                        }}
+                      >
+                        {moreNavLinks.map((item) => {
+                          const active = isPathActive(item.path);
+                          return (
+                            <button
+                              key={item.path}
+                              role="menuitem"
+                              onClick={() => handleNavClick(item.path)}
+                              className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs uppercase tracking-[0.14em] font-bold transition-colors flex items-center justify-between"
+                              style={{
+                                color: active ? navActiveColor : textSecondary,
+                                backgroundColor: active
+                                  ? (isDark ? 'rgba(226,170,0,0.12)' : 'rgba(226,170,0,0.15)')
+                                  : 'transparent',
+                              }}
+                              onMouseEnter={e => {
+                                e.currentTarget.style.color = navActiveColor;
+                                if (!active) e.currentTarget.style.backgroundColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)';
+                              }}
+                              onMouseLeave={e => {
+                                e.currentTarget.style.color = active ? navActiveColor : textSecondary;
+                                if (!active) e.currentTarget.style.backgroundColor = 'transparent';
+                              }}
+                            >
+                              <span>{item.label}</span>
+                              {active && (
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full"
+                                  style={{ backgroundColor: navActiveColor }}
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </nav>
 
             {/* Right Action: Theme Toggle + Hire Me button */}
-            <div className="hidden lg:flex items-center gap-3">
+            <div className="hidden lg:flex items-center gap-3 flex-shrink-0">
               {/* Light/Dark Toggle */}
               <ThemeToggle />
 
               <button
                 onClick={() => handleNavClick('/contact')}
-                className="relative group overflow-hidden px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider shadow-[0_0_20px_rgba(226,170,0,0.28)] hover:shadow-[0_0_30px_rgba(226,170,0,0.48)] transition-all duration-300 active:scale-95"
+                className="relative group overflow-hidden px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider shadow-[0_0_20px_rgba(226,170,0,0.28)] hover:shadow-[0_0_30px_rgba(226,170,0,0.48)] transition-all duration-300 active:scale-95 whitespace-nowrap"
                 style={{
                   background: 'var(--bm-shape-btn, #E2AA00)',
                   color: 'var(--bm-btn-text, #250C00)',
@@ -179,7 +287,7 @@ export default function Navbar({ currentPath, navigate }) {
             </div>
 
             {/* Mobile Menu Button */}
-            <div className="flex lg:hidden items-center gap-3">
+            <div className="flex lg:hidden items-center gap-3 flex-shrink-0">
               {/* Theme toggle on mobile too */}
               <ThemeToggle />
               <button
@@ -203,10 +311,11 @@ export default function Navbar({ currentPath, navigate }) {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="fixed top-[64px] sm:top-[70px] left-0 right-0 z-30 mobile-menu-bg backdrop-blur-2xl border-b border-[#D4AF37]/20 px-6 py-8 lg:hidden"          >
-            <div className="flex flex-col gap-6">
-              {navLinks.map((link) => {
-                const isActive = currentPath === link.path;
+            className="fixed top-[64px] sm:top-[70px] left-0 right-0 z-30 mobile-menu-bg backdrop-blur-2xl border-b border-[#D4AF37]/20 px-6 py-7 max-h-[calc(100vh-70px)] overflow-y-auto lg:hidden"
+          >
+            <div className="flex flex-col gap-4">
+              {allNavLinks.map((link) => {
+                const isActive = isPathActive(link.path);
                 return (
                   <button
                     key={link.path}
