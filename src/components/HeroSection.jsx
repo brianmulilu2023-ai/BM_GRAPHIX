@@ -92,28 +92,6 @@ function ImageColumn({ images, direction = 'up', speed = 40, delay = 0 }) {
 }
 
 /* ─────────────────────────────────────────────
-   Floating skill chip
-───────────────────────────────────────────── */
-function FloatingChip({ label, emoji, style, delay = 0 }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.7, y: 10 }}
-      animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
-      transition={{
-        opacity: { duration: 0.5, delay },
-        scale: { duration: 0.5, delay },
-        y: { duration: 3.5, delay: delay + 0.5, repeat: Infinity, ease: 'easeInOut' },
-      }}
-      className="hero-chip"
-      style={style}
-    >
-      {emoji && <span>{emoji}</span>}
-      {label}
-    </motion.div>
-  );
-}
-
-/* ─────────────────────────────────────────────
    Trust avatars
 ───────────────────────────────────────────── */
 const TRUST_IMGS = [
@@ -585,14 +563,6 @@ export default function HeroSection({ navigate }) {
           transition={{ duration: 0.9, delay: 0.2, ease: 'easeOut' }}
           className="hero-right"
         >
-          <FloatingChip label="After Effects" emoji="✦" delay={0.7}
-            style={{ top: '8%', left: '-10%' }} />
-          <FloatingChip label="Motion Graphics" emoji="🎬" delay={0.9}
-            style={{ top: '18%', right: '-8%' }} />
-          <FloatingChip label="5yr+ XP" emoji="⚡" delay={1.1}
-            style={{ bottom: '22%', left: '-12%' }} />
-          <FloatingChip label="Cinema 4D" emoji="🎨" delay={1.3}
-            style={{ bottom: '10%', right: '-6%' }} />
           <ShowcaseCard />
         </motion.div>
       </div>
