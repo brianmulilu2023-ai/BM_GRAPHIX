@@ -73,7 +73,9 @@ import { optimizeVideoTikTokStyle } from '../utils/imageCompressor';
 import { useProjects } from '../context/ProjectContext';
 import { useTheme } from '../context/ThemeContext';
 import ResponsiveVideoPlayer from '../components/ResponsiveVideoPlayer';
-import { resolveSafeVideoUrl } from '../utils/videoHelper';
+import { HeroShowcasePhone } from '../components/HeroSection';
+import { resolveSafeVideoUrl, isVideoSource } from '../utils/videoHelper';
+import { uploadBlobToCloud } from '../utils/cloudSync';
 import { storageDB } from '../utils/storageDB';
 import { fetchServerProjects, saveServerProjects, fetchServerMedia, saveServerMedia } from '../utils/apiSync';
 import { DEFAULT_SHOWCASE_ITEMS, DEFAULT_TICKER_IMAGES, DEFAULT_BRAND_THEME } from '../services/adminService';
@@ -905,6 +907,8 @@ export default function AdminDashboard({ navigate }) {
   );
   const [newShowcaseLabel, setNewShowcaseLabel] = useState('');
   const [newShowcaseImage, setNewShowcaseImage] = useState(null);
+  const [newShowcasePoster, setNewShowcasePoster] = useState(null);
+  const [newShowcaseMediaType, setNewShowcaseMediaType] = useState('image');
   const [isUploadingShowcase, setIsUploadingShowcase] = useState(false);
   const [showcaseMediaModal, setShowcaseMediaModal] = useState(false);
   const [showcaseModalTab, setShowcaseModalTab] = useState('projects'); // 'projects' | 'media'
@@ -920,15 +924,6 @@ export default function AdminDashboard({ navigate }) {
       setShowcaseInterval(siteSettings.heroShowcaseInterval);
     }
   }, [siteSettings?.heroShowcaseItems, siteSettings?.heroShowcaseInterval]);
-
-  // Live simulation rotation inside admin panel
-  useEffect(() => {
-    if (showcaseItems.length <= 1) return;
-    const t = setInterval(() => {
-      setPreviewSlideIdx((prev) => (prev + 1) % showcaseItems.length);
-    }, showcaseInterval);
-    return () => clearInterval(t);
-  }, [showcaseItems.length, showcaseInterval]);
 
   const handleSaveShowcase = (newItems, newInterval = showcaseInterval) => {
     setShowcaseItems(newItems);
@@ -968,16 +963,49 @@ export default function AdminDashboard({ navigate }) {
   const handleUploadShowcaseFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const isVideoFile = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+
     try {
       setIsUploadingShowcase(true);
+
+      if (isVideoFile) {
+        const posterThumb = await generateVideoThumbnail(file, 1);
+        const { url: cloudUrl, error: cloudErr } = await uploadBlobToCloud(file, file.name);
+
+        let finalVideoSrc = cloudUrl;
+        if (!finalVideoSrc) {
+          if (file.size > 3.5 * 1024 * 1024) {
+            showToast(
+              `Could not upload large video to cloud (${cloudErr || 'storage unavailable'}). Try a smaller clip or check connection.`,
+              'error'
+            );
+            return;
+          }
+          finalVideoSrc = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => resolve(ev.target.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        }
+
+        setNewShowcaseImage(finalVideoSrc);
+        setNewShowcasePoster(posterThumb || null);
+        setNewShowcaseMediaType('video');
+        showToast('Video ready! Add a label and click "Add to Hero Showcase".', 'gold');
+        return;
+      }
+
       const compressed = await compressImage(file, 960, 0.82);
       if (compressed) {
         setNewShowcaseImage(compressed);
+        setNewShowcasePoster(null);
+        setNewShowcaseMediaType('image');
         showToast('Image uploaded & compressed! Now add a label and click Publish.', 'gold');
       }
     } catch (err) {
       console.error(err);
-      showToast('Could not process image', 'error');
+      showToast('Could not process selected file', 'error');
     } finally {
       setIsUploadingShowcase(false);
       if (e.target) e.target.value = '';
@@ -986,31 +1014,38 @@ export default function AdminDashboard({ navigate }) {
 
   const handleAddNewSlide = () => {
     if (!newShowcaseImage) {
-      showToast('Please upload an image first', 'error');
+      showToast('Please upload an image or video first', 'error');
       return;
     }
     const newSlide = {
       id: 'sc-' + Date.now(),
       src: newShowcaseImage,
-      label: newShowcaseLabel.trim() || 'Featured Artwork'
+      mediaType: newShowcaseMediaType || 'image',
+      ...(newShowcasePoster ? { poster: newShowcasePoster } : {}),
+      label: newShowcaseLabel.trim() || (newShowcaseMediaType === 'video' ? 'Motion Reel' : 'Featured Artwork')
     };
     const updated = [...showcaseItems, newSlide];
     handleSaveShowcase(updated);
     setNewShowcaseImage(null);
+    setNewShowcasePoster(null);
+    setNewShowcaseMediaType('image');
     setNewShowcaseLabel('');
     showToast('New slide added to Hero Showcase!', 'success');
   };
 
-  const handleAddFromExisting = (imgSrc, defaultLabel) => {
+  const handleAddFromExisting = (imgSrc, defaultLabel, options = {}) => {
+    const detectedType = options.mediaType || (isVideoSource(imgSrc) ? 'video' : 'image');
     const newSlide = {
       id: 'sc-' + Date.now(),
       src: imgSrc,
-      label: defaultLabel || 'Portfolio Work'
+      mediaType: detectedType,
+      ...(options.poster ? { poster: options.poster } : {}),
+      label: defaultLabel || (detectedType === 'video' ? 'Motion Reel' : 'Portfolio Work')
     };
     const updated = [...showcaseItems, newSlide];
     handleSaveShowcase(updated);
     setShowcaseMediaModal(false);
-    showToast('Added artwork to Hero Showcase!', 'success');
+    showToast(`Added ${detectedType === 'video' ? 'video' : 'artwork'} to Hero Showcase!`, 'success');
   };
 
   const handleResetShowcase = () => {
@@ -4496,12 +4531,12 @@ export default function AdminDashboard({ navigate }) {
           ============================================================ */}
       {activeTab === 'hero-showcase' && (
         <div className="space-y-8">
-          {/* Hidden File Input */}
+          {/* Hidden File Input (supports images & videos) */}
           <input
             type="file"
             ref={showcaseFileInputRef}
             onChange={handleUploadShowcaseFile}
-            accept="image/*"
+            accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.webm,.mov,.m4v"
             className="hidden"
           />
 
@@ -4517,18 +4552,19 @@ export default function AdminDashboard({ navigate }) {
                   Hero Showcase Cards Customizer
                 </h2>
                 <p className="text-xs sm:text-sm text-[#A0A0A0] leading-relaxed">
-                  You have full access to customize the rotating artwork card on the right-hand side of your Home page. Upload custom designs, pick from your published projects, reorder slides, and update badge labels.
+                  You have full access to customize the rotating iPhone showcase card on the right-hand side of your Home page. Upload custom images or videos (MP4/WebM/MOV), pick from your published projects, reorder slides, and update badge labels.
                 </p>
               </div>
 
               <div className="flex items-center gap-3 flex-wrap">
                 <button
                   type="button"
+                  disabled={isUploadingShowcase}
                   onClick={() => showcaseFileInputRef.current?.click()}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F5D77A] text-black text-xs font-bold uppercase tracking-wider hover:scale-105 transition shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2"
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F5D77A] text-black text-xs font-bold uppercase tracking-wider hover:scale-105 transition shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 disabled:opacity-60"
                 >
                   <Upload className="w-4 h-4" />
-                  <span>Upload Image</span>
+                  <span>{isUploadingShowcase ? 'Processing...' : 'Upload Image / Video'}</span>
                 </button>
                 <button
                   type="button"
@@ -4575,7 +4611,11 @@ export default function AdminDashboard({ navigate }) {
                 </h4>
                 <button
                   type="button"
-                  onClick={() => setNewShowcaseImage(null)}
+                  onClick={() => {
+                    setNewShowcaseImage(null);
+                    setNewShowcasePoster(null);
+                    setNewShowcaseMediaType('image');
+                  }}
                   className="text-xs text-[#8A8A8A] hover:text-white"
                 >
                   Cancel
@@ -4584,14 +4624,26 @@ export default function AdminDashboard({ navigate }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
                 <div className="sm:col-span-3">
-                  <div className="relative w-36 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-[#D4AF37] shadow-lg mx-auto sm:mx-0 bg-black">
-                    <img
-                      src={newShowcaseImage}
-                      alt="New Showcase Slide Preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 p-2 bg-black/75 text-center text-[10px] text-[#F5D77A] font-mono">
-                      Preview
+                  <div className="relative w-36 aspect-[9/16] rounded-2xl overflow-hidden border-2 border-[#D4AF37] shadow-lg mx-auto sm:mx-0 bg-black flex items-center justify-center">
+                    {newShowcaseMediaType === 'video' ? (
+                      <video
+                        src={resolveSafeVideoUrl(newShowcaseImage)}
+                        poster={newShowcasePoster || undefined}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <img
+                        src={newShowcaseImage}
+                        alt="New Showcase Slide Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 p-1.5 bg-black/75 text-center text-[10px] text-[#F5D77A] font-mono">
+                      {newShowcaseMediaType === 'video' ? 'Video Preview' : 'Preview'}
                     </div>
                   </div>
                 </div>
@@ -4627,7 +4679,7 @@ export default function AdminDashboard({ navigate }) {
                       onClick={() => showcaseFileInputRef.current?.click()}
                       className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-[#8A8A8A] hover:text-white"
                     >
-                      Choose Different Photo
+                      Choose Different File
                     </button>
                   </div>
                 </div>
@@ -4726,13 +4778,37 @@ export default function AdminDashboard({ navigate }) {
                             #{index + 1}
                           </div>
 
-                          {/* Image Thumbnail */}
-                          <div className="relative w-16 h-20 rounded-xl overflow-hidden border border-[#D4AF37]/40 shrink-0 bg-black">
-                            <img
-                              src={item.src}
-                              alt={item.label}
-                              className="w-full h-full object-cover"
-                            />
+                          {/* Slide Thumbnail (Image or Video) */}
+                          <div className="relative w-16 h-20 rounded-xl overflow-hidden border border-[#D4AF37]/40 shrink-0 bg-black flex items-center justify-center">
+                            {isVideoSource(item.src, item.mediaType || item.type) ? (
+                              item.poster ? (
+                                <img
+                                  src={item.poster}
+                                  alt={item.label}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <video
+                                  src={resolveSafeVideoUrl(item.src)}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                                  className="w-full h-full object-cover"
+                                />
+                              )
+                            ) : (
+                              <img
+                                src={item.src}
+                                alt={item.label}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                            {isVideoSource(item.src, item.mediaType || item.type) && (
+                              <div className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 border border-[#D4AF37]/50 text-[8px] font-mono font-bold text-[#F5D77A] flex items-center gap-0.5">
+                                <Film className="w-2.5 h-2.5" />
+                                <span>VID</span>
+                              </div>
+                            )}
                             {isCurrentlyPlaying && (
                               <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30 animate-pulse" />
                             )}
@@ -4826,92 +4902,13 @@ export default function AdminDashboard({ navigate }) {
 
                 {/* Simulated Showcase Card matching HeroSection.jsx */}
                 <div className="pt-2 flex justify-center">
-                  <div className="hero-iphone-container max-w-[280px]">
-                    <div className="hero-iphone-frame hero-showcase-card">
-                      <div className="hero-iphone-btn-action" aria-hidden="true" />
-                      <div className="hero-iphone-btn-volume-up" aria-hidden="true" />
-                      <div className="hero-iphone-btn-volume-down" aria-hidden="true" />
-                      <div className="hero-iphone-btn-power" aria-hidden="true" />
-                      <div className="hero-card-beam" />
-
-                      <div className="hero-iphone-screen">
-                        {/* Status Bar & Dynamic Island */}
-                        <div className="hero-iphone-status-bar" aria-hidden="true">
-                          <span className="hero-iphone-time">9:41</span>
-                          <div className="hero-iphone-dynamic-island">
-                            <span className="hero-iphone-camera-dot" />
-                            <span className="hero-iphone-sensor-dot" />
-                          </div>
-                          <div className="hero-iphone-status-icons">
-                            <div className="hero-iphone-signal">
-                              <span /><span /><span /><span />
-                            </div>
-                            <div className="hero-iphone-battery">
-                              <div className="hero-iphone-battery-level" />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Ambient dynamic glow */}
-                        {showcaseItems[previewSlideIdx] && (
-                          <div
-                            className="hero-iphone-ambient-bg"
-                            style={{ backgroundImage: `url(${showcaseItems[previewSlideIdx].src})` }}
-                          />
-                        )}
-
-                        {/* Active Artwork Display Area - Scaled & Fitted */}
-                        <div className="hero-iphone-art-stage">
-                          <AnimatePresence mode="wait">
-                            {showcaseItems[previewSlideIdx] && (
-                              <motion.div
-                                key={showcaseItems[previewSlideIdx].id || showcaseItems[previewSlideIdx].src || previewSlideIdx}
-                                initial={{ opacity: 0, scale: 0.94 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 1.04 }}
-                                transition={{ duration: 0.55 }}
-                                className="hero-iphone-art-card"
-                              >
-                                <img
-                                  src={showcaseItems[previewSlideIdx].src}
-                                  alt={showcaseItems[previewSlideIdx].label}
-                                  className="hero-iphone-art-img"
-                                  loading="eager"
-                                />
-                                <div className="hero-iphone-art-shine" />
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-
-                        {/* Category label */}
-                        {showcaseItems[previewSlideIdx] && (
-                          <div className="hero-card-label">
-                            <span className="hero-card-label-dot" />
-                            {showcaseItems[previewSlideIdx].label}
-                          </div>
-                        )}
-
-                        {/* Bottom bar with dots & home indicator */}
-                        <div className="hero-iphone-bottom">
-                          {showcaseItems.length > 1 && (
-                            <div className="hero-card-dots">
-                              {showcaseItems.map((_, i) => (
-                                <button
-                                  key={i}
-                                  type="button"
-                                  onClick={() => setPreviewSlideIdx(i)}
-                                  className={`hero-card-dot${i === previewSlideIdx ? ' hero-card-dot--active' : ''}`}
-                                  title={`Jump to slide #${i + 1}`}
-                                />
-                              ))}
-                            </div>
-                          )}
-                          <div className="hero-iphone-home-bar" aria-hidden="true" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <HeroShowcasePhone
+                    showcaseList={showcaseItems}
+                    rotationSpeed={showcaseInterval}
+                    activeIndex={previewSlideIdx}
+                    onIndexChange={setPreviewSlideIdx}
+                    containerClassName="max-w-[280px]"
+                  />
                 </div>
 
                 <div className="p-3 rounded-xl bg-white/5 border border-white/5 text-[11px] text-[#A0A0A0] text-center">
@@ -4971,7 +4968,7 @@ export default function AdminDashboard({ navigate }) {
                         : 'border-transparent text-[#8A8A8A] hover:text-white'
                     }`}
                   >
-                    Media Vault ({mediaItems.filter((m) => m.type !== 'video').length})
+                    Media Vault ({mediaItems.filter((m) => Boolean(m.path)).length})
                   </button>
                 </div>
 
@@ -4980,62 +4977,113 @@ export default function AdminDashboard({ navigate }) {
                   {showcaseModalTab === 'projects' && (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                       {projects
-                        .filter((p) => p.thumbnail && !/\.(mp4|webm|mov)$/i.test(p.thumbnail))
-                        .map((p) => (
-                          <div
-                            key={p.id}
-                            onClick={() => handleAddFromExisting(p.thumbnail, p.categoryLabel || p.category)}
-                            className="group relative rounded-2xl overflow-hidden border border-white/10 hover:border-[#D4AF37] aspect-[3/4] cursor-pointer bg-black shadow transition-all duration-300 hover:scale-105"
-                          >
-                            <img
-                              src={p.thumbnail}
-                              alt={p.title}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-95 flex flex-col justify-end p-3 transition-opacity">
-                              <span className="text-[9px] font-mono text-[#D4AF37] uppercase tracking-wider block truncate">
-                                {p.categoryLabel || p.category}
-                              </span>
-                              <h5 className="font-display font-bold text-xs text-[#F5F1E8] truncate">
-                                {p.title}
-                              </h5>
-                              <span className="text-[10px] text-[#F5D77A] font-semibold mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                + Add to Showcase &rarr;
-                              </span>
+                        .filter((p) => Boolean(p.videoUrl || p.thumbnail))
+                        .map((p) => {
+                          const hasVideo = Boolean(p.videoUrl);
+                          const chosenSrc = hasVideo ? p.videoUrl : p.thumbnail;
+                          const posterUrl = p.thumbnail && !isVideoSource(p.thumbnail) ? p.thumbnail : undefined;
+                          const thumbIsVideo = isVideoSource(p.thumbnail);
+
+                          return (
+                            <div
+                              key={p.id}
+                              onClick={() =>
+                                handleAddFromExisting(chosenSrc, p.categoryLabel || p.category, {
+                                  mediaType: hasVideo ? 'video' : 'image',
+                                  ...(posterUrl ? { poster: posterUrl } : {})
+                                })
+                              }
+                              className="group relative rounded-2xl overflow-hidden border border-white/10 hover:border-[#D4AF37] aspect-[3/4] cursor-pointer bg-black shadow transition-all duration-300 hover:scale-105"
+                            >
+                              {thumbIsVideo || (!p.thumbnail && hasVideo) ? (
+                                <video
+                                  src={resolveSafeVideoUrl(p.videoUrl || p.thumbnail)}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <img
+                                  src={p.thumbnail}
+                                  alt={p.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              )}
+                              {hasVideo && (
+                                <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/80 border border-[#D4AF37]/50 text-[9px] font-mono font-bold text-[#F5D77A] flex items-center gap-1 z-10">
+                                  <Film className="w-2.5 h-2.5" />
+                                  <span>VIDEO</span>
+                                </span>
+                              )}
+                              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-95 flex flex-col justify-end p-3 transition-opacity">
+                                <span className="text-[9px] font-mono text-[#D4AF37] uppercase tracking-wider block truncate">
+                                  {p.categoryLabel || p.category}
+                                </span>
+                                <h5 className="font-display font-bold text-xs text-[#F5F1E8] truncate">
+                                  {p.title}
+                                </h5>
+                                <span className="text-[10px] text-[#F5D77A] font-semibold mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  + Add {hasVideo ? 'Video ' : ''}to Showcase &rarr;
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                     </div>
                   )}
 
                   {showcaseModalTab === 'media' && (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                       {mediaItems
-                        .filter((m) => m.type !== 'video' && m.path && !/\.(mp4|webm|mov)$/i.test(m.path))
-                        .map((m) => (
-                          <div
-                            key={m.id || m.path}
-                            onClick={() => handleAddFromExisting(m.path, m.categoryLabel || m.category || 'Artwork')}
-                            className="group relative rounded-2xl overflow-hidden border border-white/10 hover:border-[#D4AF37] aspect-[3/4] cursor-pointer bg-black shadow transition-all duration-300 hover:scale-105"
-                          >
-                            <img
-                              src={m.path}
-                              alt={m.title}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-95 flex flex-col justify-end p-3 transition-opacity">
-                              <span className="text-[9px] font-mono text-[#D4AF37] uppercase tracking-wider block truncate">
-                                {m.category || 'Visual Art'}
-                              </span>
-                              <h5 className="font-display font-bold text-xs text-[#F5F1E8] truncate">
-                                {m.title}
-                              </h5>
-                              <span className="text-[10px] text-[#F5D77A] font-semibold mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                + Add to Showcase &rarr;
-                              </span>
+                        .filter((m) => Boolean(m.path))
+                        .map((m) => {
+                          const isVid = isVideoSource(m.path, m.type);
+                          return (
+                            <div
+                              key={m.id || m.path}
+                              onClick={() =>
+                                handleAddFromExisting(m.path, m.categoryLabel || m.category || (isVid ? 'Motion Reel' : 'Artwork'), {
+                                  mediaType: isVid ? 'video' : 'image'
+                                })
+                              }
+                              className="group relative rounded-2xl overflow-hidden border border-white/10 hover:border-[#D4AF37] aspect-[3/4] cursor-pointer bg-black shadow transition-all duration-300 hover:scale-105"
+                            >
+                              {isVid ? (
+                                <video
+                                  src={resolveSafeVideoUrl(m.path)}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <img
+                                  src={m.path}
+                                  alt={m.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              )}
+                              {isVid && (
+                                <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/80 border border-[#D4AF37]/50 text-[9px] font-mono font-bold text-[#F5D77A] flex items-center gap-1 z-10">
+                                  <Film className="w-2.5 h-2.5" />
+                                  <span>VIDEO</span>
+                                </span>
+                              )}
+                              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-95 flex flex-col justify-end p-3 transition-opacity">
+                                <span className="text-[9px] font-mono text-[#D4AF37] uppercase tracking-wider block truncate">
+                                  {m.category || 'Visual Art'}
+                                </span>
+                                <h5 className="font-display font-bold text-xs text-[#F5F1E8] truncate">
+                                  {m.title}
+                                </h5>
+                                <span className="text-[10px] text-[#F5D77A] font-semibold mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  + Add {isVid ? 'Video ' : ''}to Showcase &rarr;
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                     </div>
                   )}
                 </div>

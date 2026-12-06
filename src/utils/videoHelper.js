@@ -78,3 +78,14 @@ export function isMobileDevice() {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 }
+
+/**
+ * Determine whether a media item / slide URL represents a video asset.
+ */
+export function isVideoSource(src, explicitType = '') {
+  if (explicitType === 'video') return true;
+  if (!src || typeof src !== 'string') return false;
+  const trimmed = src.trim().toLowerCase();
+  if (trimmed.startsWith('data:video/')) return true;
+  return /\.(mp4|webm|mov|m4v|ogg)(\?.*)?(#.*)?$/i.test(trimmed);
+}

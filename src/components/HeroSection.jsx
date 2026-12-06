@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Play, Volume2, VolumeX } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
+import { isVideoSource, resolveSafeVideoUrl } from '../utils/videoHelper';
 
 /* ─────────────────────────────────────────────
    Typewriter hook
@@ -133,33 +134,117 @@ const DEFAULT_SHOWCASE = [
   { id: 'sc-5', src: '/assets/projects/manipulation.jpeg', label: 'Digital Art' },
 ];
 
-function ShowcaseCard() {
-  const { siteSettings } = useProjects();
-  const showcaseList = useMemo(() => {
-    if (Array.isArray(siteSettings?.heroShowcaseItems) && siteSettings.heroShowcaseItems.length > 0) {
-      return siteSettings.heroShowcaseItems;
-    }
-    return DEFAULT_SHOWCASE;
-  }, [siteSettings?.heroShowcaseItems]);
+export function HeroShowcasePhone({
+  showcaseList = DEFAULT_SHOWCASE,
+  rotationSpeed = 3200,
+  activeIndex: controlledIndex,
+  onIndexChange,
+  containerClassName = '',
+}) {
+  const [internalIndex, setInternalIndex] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const videoRef = useRef(null);
 
-  const rotationSpeed = typeof siteSettings?.heroShowcaseInterval === 'number' && siteSettings.heroShowcaseInterval >= 1500
-    ? siteSettings.heroShowcaseInterval
-    : 3200;
+  const isControlled = typeof controlledIndex === 'number';
+  const rawIndex = isControlled ? controlledIndex : internalIndex;
+  const count = showcaseList?.length || 0;
+  const activeIndex = count > 0 ? rawIndex % count : 0;
+  const activeSlide = showcaseList?.[activeIndex] || showcaseList?.[0];
 
-  const [current, setCurrent] = useState(0);
+  const selectIndex = useCallback(
+    (nextIndexOrUpdater) => {
+      if (count === 0) return;
+      if (isControlled) {
+        if (onIndexChange) {
+          const next =
+            typeof nextIndexOrUpdater === 'function'
+              ? nextIndexOrUpdater(activeIndex)
+              : nextIndexOrUpdater;
+          onIndexChange(((next % count) + count) % count);
+        }
+      } else {
+        setInternalIndex((prev) => {
+          const base = prev % count;
+          const next =
+            typeof nextIndexOrUpdater === 'function' ? nextIndexOrUpdater(base) : nextIndexOrUpdater;
+          return ((next % count) + count) % count;
+        });
+      }
+    },
+    [count, isControlled, onIndexChange, activeIndex]
+  );
 
+  const isVideo = activeSlide
+    ? isVideoSource(activeSlide.src, activeSlide.mediaType || activeSlide.type)
+    : false;
+
+  const resolvedMediaSrc = useMemo(() => {
+    if (!activeSlide?.src) return '';
+    return isVideo ? resolveSafeVideoUrl(activeSlide.src) : activeSlide.src;
+  }, [activeSlide?.src, isVideo]);
+
+  // Reset per-slide video state when active slide changes
   useEffect(() => {
-    if (showcaseList.length <= 1) return;
-    const t = setInterval(() => setCurrent((i) => (i + 1) % showcaseList.length), rotationSpeed);
-    return () => clearInterval(t);
-  }, [showcaseList.length, rotationSpeed]);
+    setIsPaused(false);
+    setVideoError(false);
+  }, [activeIndex, resolvedMediaSrc]);
 
-  const activeIndex = current % (showcaseList.length || 1);
-  const activeSlide = showcaseList[activeIndex] || showcaseList[0];
+  // Auto-play active video reliably on mount/slide change
+  useEffect(() => {
+    if (!isVideo || !videoRef.current || !resolvedMediaSrc) return;
+    const el = videoRef.current;
+    el.muted = isMuted;
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Fallback: keep muted autoplay compliant if browser blocked unmuted playback
+        el.muted = true;
+        setIsMuted(true);
+        el.play().catch(() => {});
+      });
+    }
+  }, [isVideo, resolvedMediaSrc, isMuted]);
+
+  // Image auto-rotation timer (pauses for active videos, which advance via onEnded)
+  useEffect(() => {
+    if (count <= 1) return;
+    if (isVideo && !videoError) return;
+    const t = setTimeout(() => {
+      selectIndex((i) => (i + 1) % count);
+    }, rotationSpeed);
+    return () => clearTimeout(t);
+  }, [count, isVideo, videoError, rotationSpeed, activeIndex, selectIndex]);
+
   if (!activeSlide) return null;
 
+  const toggleVideoPlay = (e) => {
+    e.stopPropagation();
+    const el = videoRef.current;
+    if (!el) return;
+    if (el.paused) {
+      el.play().then(() => setIsPaused(false)).catch(() => {});
+    } else {
+      el.pause();
+      setIsPaused(true);
+    }
+  };
+
+  const toggleMute = (e) => {
+    e.stopPropagation();
+    const el = videoRef.current;
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (el) {
+      el.muted = nextMuted;
+    }
+  };
+
+  const ambientBackdropUrl = isVideo ? activeSlide.poster || '' : activeSlide.src;
+
   return (
-    <div className="hero-iphone-container">
+    <div className={`hero-iphone-container ${containerClassName}`.trim()}>
       {/* iPhone Outer Hardware Chassis with Side Buttons & Chamfer */}
       <div className="hero-iphone-frame hero-showcase-card">
         {/* Hardware Side Buttons */}
@@ -194,7 +279,7 @@ function ShowcaseCard() {
             </div>
           </div>
 
-          {/* Ambient dynamic glow matching active artwork */}
+          {/* Ambient dynamic glow matching active artwork or video poster */}
           <AnimatePresence mode="wait">
             <motion.div
               key={`ambient-${activeSlide.id || activeSlide.src || activeIndex}`}
@@ -203,11 +288,31 @@ function ShowcaseCard() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.6 }}
               className="hero-iphone-ambient-bg"
-              style={{ backgroundImage: `url(${activeSlide.src})` }}
+              style={
+                ambientBackdropUrl
+                  ? { backgroundImage: `url(${ambientBackdropUrl})` }
+                  : {
+                      background:
+                        'radial-gradient(circle at 50% 45%, rgba(226, 170, 0, 0.35), rgba(10, 10, 10, 0.96) 72%)',
+                    }
+              }
             />
           </AnimatePresence>
 
-          {/* Active Artwork Display Area — Scaled & Fitted to iPhone Screen */}
+          {/* Mute / Unmute Button for Active Video */}
+          {isVideo && !videoError && (
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="hero-iphone-video-mute"
+              aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+              title={isMuted ? 'Unmute video' : 'Mute video'}
+            >
+              {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          )}
+
+          {/* Active Artwork or Video Display Area — Scaled & Fitted to iPhone Screen */}
           <div className="hero-iphone-art-stage">
             <AnimatePresence mode="wait">
               <motion.div
@@ -218,13 +323,48 @@ function ShowcaseCard() {
                 transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                 className="hero-iphone-art-card"
               >
-                <img
-                  src={activeSlide.src}
-                  alt={activeSlide.label || 'BM Graphix Masterpiece'}
-                  className="hero-iphone-art-img"
-                  loading="eager"
-                />
-                <div className="hero-iphone-art-shine" />
+                {isVideo && !videoError ? (
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    <video
+                      ref={videoRef}
+                      key={resolvedMediaSrc}
+                      src={resolvedMediaSrc}
+                      poster={activeSlide.poster || undefined}
+                      autoPlay
+                      muted={isMuted}
+                      loop={count <= 1}
+                      playsInline
+                      webkit-playsinline="true"
+                      x5-playsinline="true"
+                      preload="auto"
+                      onClick={toggleVideoPlay}
+                      onPlay={() => setIsPaused(false)}
+                      onPause={() => setIsPaused(true)}
+                      onEnded={() => {
+                        if (count > 1) {
+                          selectIndex((i) => (i + 1) % count);
+                        }
+                      }}
+                      onError={() => setVideoError(true)}
+                      className="hero-iphone-art-video"
+                    />
+                    {isPaused && (
+                      <div className="hero-iphone-video-play-indicator">
+                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <img
+                      src={videoError && activeSlide.poster ? activeSlide.poster : activeSlide.src}
+                      alt={activeSlide.label || 'BM Graphix Masterpiece'}
+                      className="hero-iphone-art-img"
+                      loading="eager"
+                    />
+                    <div className="hero-iphone-art-shine" />
+                  </>
+                )}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -246,12 +386,13 @@ function ShowcaseCard() {
 
           {/* Bottom Controls: Slide Dots & Apple Home Indicator Bar */}
           <div className="hero-iphone-bottom">
-            {showcaseList.length > 1 && (
+            {count > 1 && (
               <div className="hero-card-dots">
                 {showcaseList.map((_, i) => (
                   <button
                     key={i}
-                    onClick={() => setCurrent(i)}
+                    type="button"
+                    onClick={() => selectIndex(i)}
                     className={`hero-card-dot${i === activeIndex ? ' hero-card-dot--active' : ''}`}
                     aria-label={`Slide ${i + 1}`}
                   />
@@ -265,6 +406,23 @@ function ShowcaseCard() {
       </div>
     </div>
   );
+}
+
+function ShowcaseCard() {
+  const { siteSettings } = useProjects();
+  const showcaseList = useMemo(() => {
+    if (Array.isArray(siteSettings?.heroShowcaseItems) && siteSettings.heroShowcaseItems.length > 0) {
+      return siteSettings.heroShowcaseItems;
+    }
+    return DEFAULT_SHOWCASE;
+  }, [siteSettings?.heroShowcaseItems]);
+
+  const rotationSpeed =
+    typeof siteSettings?.heroShowcaseInterval === 'number' && siteSettings.heroShowcaseInterval >= 1500
+      ? siteSettings.heroShowcaseInterval
+      : 3200;
+
+  return <HeroShowcasePhone showcaseList={showcaseList} rotationSpeed={rotationSpeed} />;
 }
 
 /* ═══════════════════════════════════════════

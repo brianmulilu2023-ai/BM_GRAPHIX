@@ -343,7 +343,11 @@ class AdminService {
   updateSiteSettings(newSettings) {
     const current = this.getSiteSettings();
     const updated = { ...current, ...newSettings, updatedAt: new Date().toISOString() };
-    localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(updated));
+    try {
+      localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(updated));
+    } catch (err) {
+      console.warn('[AdminService] localStorage quota notice while saving settings:', err?.message || err);
+    }
     return updated;
   }
 

@@ -85,6 +85,59 @@ export async function uploadFileToCloud(dataUrl, filename = 'media-file') {
   }
 }
 
+/**
+ * Uploads a File or Blob directly to Supabase Storage ("media" bucket)
+ * without base64 conversion overhead. Ideal for MP4/WebM/MOV showcase videos.
+ * Returns { url, error }.
+ */
+export async function uploadBlobToCloud(fileOrBlob, filename = 'media-video') {
+  if (!fileOrBlob) return { url: null, error: 'No file provided' };
+
+  if (!isSupabaseConfigured()) {
+    return { url: null, error: 'Supabase storage is not configured' };
+  }
+
+  try {
+    const supabase = getSupabaseClient();
+    const mime = fileOrBlob.type || 'video/mp4';
+    const extMatch = typeof filename === 'string' ? filename.match(/\.([0-9a-z]+)$/i) : null;
+    const extMap = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/gif': 'gif',
+      'image/webp': 'webp',
+      'video/mp4': 'mp4',
+      'video/webm': 'webm',
+      'video/quicktime': 'mov',
+      'video/x-m4v': 'm4v',
+    };
+    const ext = (extMatch && extMatch[1].toLowerCase()) || extMap[mime] || 'mp4';
+    const baseName = (typeof filename === 'string' ? filename.replace(/\.[^.]+$/, '') : 'media')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'media';
+    const path = `uploads/${Date.now()}-${baseName}.${ext}`;
+
+    const { error } = await supabase.storage
+      .from('media')
+      .upload(path, fileOrBlob, { contentType: mime, upsert: true });
+
+    if (error) {
+      console.warn('[CloudSync] Direct blob upload error:', error.message);
+      return { url: null, error: error.message };
+    }
+
+    const { data: publicData } = supabase.storage
+      .from('media')
+      .getPublicUrl(path);
+
+    return { url: publicData?.publicUrl || null, error: null };
+  } catch (err) {
+    console.warn('[CloudSync] Direct blob upload exception:', err?.message || err);
+    return { url: null, error: err?.message || 'Upload failed' };
+  }
+}
+
 // ─── Projects Sync ───────────────────────────────────────────────────────────
 
 const PROJECT_ROW_ID = 'bm_graphix_projects';

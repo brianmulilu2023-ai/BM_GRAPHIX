@@ -964,7 +964,7 @@ html.light .admin-dark p {
 .hero-iphone-art-stage {
   position: absolute;
   inset: 0;
-  padding: 50px 14px 62px 14px;
+  padding: 48px 12px 76px 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -981,7 +981,8 @@ html.light .admin-dark p {
   justify-content: center;
 }
 
-.hero-iphone-art-img {
+.hero-iphone-art-img,
+.hero-iphone-art-video {
   max-width: 100%;
   max-height: 100%;
   width: auto;
@@ -994,6 +995,56 @@ html.light .admin-dark p {
     0 0 28px rgba(226, 170, 0, 0.12);
   display: block;
   pointer-events: auto;
+}
+
+.hero-iphone-art-video {
+  background: #000000;
+  cursor: pointer;
+}
+
+.hero-iphone-video-mute {
+  position: absolute;
+  top: 52px;
+  right: 14px;
+  z-index: 26;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 170, 0, 0.45);
+  color: #F5D77A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-iphone-video-mute:hover {
+  transform: scale(1.08);
+  background: rgba(226, 170, 0, 0.2);
+  border-color: rgba(254, 205, 0, 0.85);
+}
+
+.hero-iphone-video-play-indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 170, 0, 0.65);
+  color: #F5D77A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7);
 }
 
 .hero-iphone-art-shine {
